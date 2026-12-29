@@ -1,0 +1,16 @@
+CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O2 -Ifirmware/main
+.PHONY: test sim
+test: build/check build/face.so
+	./build/check
+	python3 simulator/app.py --check
+
+sim: build/face.so
+	python3 simulator/app.py
+
+build/check: tests/check.cpp firmware/main/face.hpp
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+build/face.so: simulator/bridge.cpp firmware/main/face.hpp
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) -fPIC -shared $< -o $@
