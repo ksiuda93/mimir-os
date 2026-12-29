@@ -23,6 +23,7 @@ void touch(lv_event_t *event) {
 }
 
 void tick(lv_timer_t *) {
+    face.audio = mimir::microphone();
     face.update(millis_now(), gpio_get_level(GPIO_NUM_21), false);
     static int applied = -1;
     if (applied != face.backlight() && bsp_display_brightness_set(face.backlight()) == ESP_OK)
@@ -55,5 +56,6 @@ extern "C" void app_main() {
     lv_obj_add_event_cb(canvas, touch, LV_EVENT_PRESS_LOST, nullptr);
     lv_timer_create(tick, 33, nullptr);
     bsp_display_unlock();
+    mimir::start_audio();
 
 }
