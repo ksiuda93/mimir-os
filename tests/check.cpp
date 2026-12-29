@@ -11,7 +11,9 @@ int main() {
     };
     expect(0,false,false,Boot);
     expect(700,true,false,Idle);
-    expect(120699,false,false,Idle);
+    expect(118299,false,false,Idle);
+    expect(118300,false,false,Yawn);
+    expect(120699,false,false,Yawn);
     expect(120700,false,false,Sleep);
     expect(120701,true,false,Surprise);
     expect(121400,true,false,Idle);
@@ -20,6 +22,67 @@ int main() {
     expect(243000,false,false,Idle);
     f.last_activity = UINT32_MAX-100;
     expect(500,false,false,Idle);
+
+    Face g;
+    auto step = [&](uint32_t t, Mode want) {
+        g.update(t,false,false);
+        assert(g.mode == want);
+    };
+    g.input.down(1000,160,100);
+    g.input.up(1050);
+    step(1060,Happy);
+    g.input.down(2000,160,100);
+    step(2699,Listen);
+    step(2700,Wink);
+    g.input.up(2710);
+    step(2720,Wink);
+    g.input.down(3000,70,100);
+    g.input.move(140,106);
+    step(3060,Purr);
+    g.input.move(40,200);
+    step(3900,Purr);
+    g.input.up(3910);
+    assert(g.backlight()==80);
+    g.input.down(4200,160,80);
+    g.input.move(160,230);
+    step(4300,Listen);
+    assert(g.backlight()==15 && g.input.meter);
+    g.input.move(160,0);
+    assert(g.backlight()==100);
+    g.input.up(4400);
+    step(4400,Idle);
+    step(5300,Idle);
+    assert(!g.input.meter);
+    step(124400,Sleep);
+    assert(g.backlight()==8);
+    g.update(124450,true,false);
+    assert(g.mode==Surprise && g.backlight()==100);
+    g.input.down(UINT32_MAX-400,160,100);
+    step(300,Wink);
+
+    // A fast gesture may complete between two display ticks while asleep.
+    Face quick;
+    quick.update(120001,false,false);
+    quick.input.down(120002,160,80);
+    quick.input.move(160,180);
+    quick.input.up(120010);
+    quick.update(120033,false,false);
+    assert(quick.backlight()==30 && quick.mode==Surprise);
+    quick.input.down(120040,10,110);
+    quick.input.move(140,110);
+    quick.input.up(120045);
+    quick.update(120066,false,false);
+    assert(quick.mode==Purr);
+
+    Face awake;
+    bool blinkPair=false, emotion=false;
+    for (unsigned t=0;t<180000;t+=33) {
+        awake.update(t,true,false);
+        blinkPair |= awake.second;
+        emotion |= awake.mode==Curious || awake.mode==Wink || awake.mode==Happy;
+        assert(awake.mode!=Sleep && awake.mode!=Yawn);
+    }
+    assert(emotion && blinkPair);
 
     std::array<uint16_t,width*height> pixels;
     Face demo;

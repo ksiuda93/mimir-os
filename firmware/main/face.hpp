@@ -1,15 +1,20 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
+#include "gesture.hpp"
 
 namespace mimir {
 constexpr int width = 320, height = 240;
-enum Mode { Boot, Idle, Listen, Think, Speak, Happy, Surprise, Alert, Sleep, Offline, Error, Count };
+enum Mode { Boot, Idle, Listen, Think, Speak, Happy, Surprise, Alert, Sleep, Offline, Error, Purr, Wink, Yawn, Curious, Count };
 
 struct Face {
     uint32_t last_activity = 0, since = 0, blink = 2000, gaze = 0, seed = 7;
+    Gesture input;
     Mode mode = Boot;
+    uint32_t mood = 18000;
+    bool second = false;
+    int targetY = 0;
+    int backlight() const { return mode == Sleep ? 8 : input.brightness; }
     float dx = 0, dy = 0, target = 0;
     struct Eye { float x, y, w, h, curve, tilt; };
     Eye eyes[2] = {{96,120,56,4,0,0},{224,120,56,4,0,0}};
@@ -17,26 +22,51 @@ struct Face {
     uint32_t random() { return seed = seed * 1664525u + 1013904223u; }
 
     void update(uint32_t now, bool presence, bool tap, int preview = -1) {
-        if (presence || tap) last_activity = now;
-        Mode next = mode;
+        input.tick(now);
+        auto released = input.released;
+        input.released = Gesture::None;
+        tap = tap || released == Gesture::Press;
+        bool active = input.kind != Gesture::None;
+        if (presence || active || tap || released != Gesture::None) last_activity = now;
+        uint32_t quiet = now - last_activity;
+        Mode next = Idle;
         if (preview >= 0 && preview < Count) next = static_cast<Mode>(preview);
+        else if (input.kind == Gesture::Stroke || released == Gesture::Stroke) next = Purr;
+        else if (input.kind == Gesture::Hold) next = Wink;
+        else if (active) next = Listen;
         else if (tap) next = Happy;
-        else if (now - last_activity >= 120000) next = Sleep;
-        else if (mode == Sleep) next = Surprise;
-        else if (mode == Boot && now - since < 650) next = Boot;
-        else if (mode == Happy && now - since < 1350) next = Happy;
-        else if (mode == Surprise && now - since < 650) next = Surprise;
-        else next = Idle;
-        if (mode != next || tap) { mode = next; since = now; }
+        else if (quiet >= 120000) next = Sleep;
+        else if (quiet >= 117600) next = Yawn;
+        else if (mode == Sleep || mode == Yawn) next = Surprise;
+        else if (mode == Boot && now-since < 650) next = Boot;
+        else if (mode == Happy && now-since < 1350) next = Happy;
+        else if (mode == Surprise && now-since < 650) next = Surprise;
+        else if (mode == Purr && now-since < 1000) next = Purr;
+        else if (mode == Wink && now-since < 850) next = Wink;
+        else if (mode == Curious && now-since < 1800) next = Curious;
+        else if (presence && mode == Idle && int32_t(now-mood) >= 0) {
+            constexpr Mode reactions[] = {Curious, Wink, Happy};
+            next = reactions[random()%3];
+            mood = now + 24000 + random()%26000;
+        }
+        if (mode != next || tap) {
+            mode = next;
+            since = now;
+            if (mode == Idle) blink = now + 1100 + random()%2200;
+        }
 
         if (int32_t(now - gaze) >= 0) {
-            gaze = now + 1300 + random()%2700;
+            gaze = now + 1100 + random()%3100;
             target = int(random()%65)-32;
+            targetY = int(random()%31)-15;
         }
-        dx += (target-dx)*.16f;
-        dy = 4*std::sin(now*.0025f);
+        dx += (target-dx)*.21f;
+        dy += (targetY-dy)*.16f;
         int32_t phase = int32_t(now - blink);
-        if (phase > 160) blink = now + 2000 + random()%4000;
+        if (phase >= 198) {
+            second = !second && (random() >> 30) == 0;
+            blink = second ? now+95 : now+2100+random()%3600;
+        }
         float t = (now-since)*.001f;
         for (int i=0; i<2; ++i) {
             float s = i ? 1.f : -1.f;
@@ -44,9 +74,28 @@ struct Face {
             switch (mode) {
             case Boot: e.h = 4+98*std::min(1.f,t*2); break;
             case Idle:
-                e.x += dx; e.y += dy+s*7;
-                if (phase>=0 && phase<160) e.h = 5+std::abs(phase-80)*1.2f;
+                e.x += dx; e.y += dy+s*7+3*std::sin(t*2);
+                if (phase>=0 && phase<198)
+                    e.h = 6+96*std::min(1.f,std::max(0.f,(std::abs(phase-99)-42)/57.f));
                 break;
+            case Curious:
+                e.x += 22; e.y -= 12+s*9; e.h += s*30; e.tilt = -7;
+                break;
+            case Wink:
+                if (!i) e = {e.x,122,84,17,14,0};
+                else e.y -= 8;
+                break;
+            case Purr:
+                e = {e.x+std::clamp((input.x-160)*.15f,-22.f,22.f),
+                     110+6*std::sin(t*11+s*.5f),95,24,39,0};
+                break;
+            case Yawn: {
+                float progress = std::min(t/2.4f,1.f);
+                e.h = 10+92*(1-progress)+38*std::sin(progress*3.14159f);
+                e.w += 20*progress;
+                e.y += 53*progress*progress-14*std::sin(progress*3.14159f);
+                break;
+            }
             case Listen: e.h = 144+5*std::sin(t*6); e.w = 62; break;
             case Think: e.x += 32; e.y = 78+9*s*std::sin(t*4); e.h = i?84:34; break;
             case Speak: e.h = 94+s*54*std::sin(t*12); e.y = 182-e.h/2; break;
@@ -59,7 +108,7 @@ struct Face {
             }
             auto &a = eyes[i];
             auto ease = [](float &v,float goal){ v += (goal-v)*.36f; };
-            ease(a.x,e.x); ease(a.y,e.y); ease(a.w,e.w); ease(a.h,e.h);
+            ease(a.x,e.x); ease(a.y,e.y); ease(a.w,e.w); a.h += (e.h-a.h)*(mode==Idle && phase>=0 && phase<198 ? .8f : .36f);
             ease(a.curve,e.curve); ease(a.tilt,e.tilt);
         }
     }
@@ -85,6 +134,11 @@ struct Face {
                 for (int y=std::max(0,int(mid-half)); y<std::min(height,int(mid+half)); ++y)
                     pixels[y*width+x] = mode==Sleep ? 0x03ef : 0x07fe;
             }
+        }
+        if (input.meter) {
+            for (int y=217;y<223;++y)
+                for (int x=60;x<260;++x)
+                    pixels[y*width+x] = x-60 < input.brightness*2 ? 0x07fe : 0x01a6;
         }
     }
 };

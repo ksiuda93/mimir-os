@@ -7,7 +7,7 @@ An open-source desktop companion for the **ESP32-S3-BOX-3**. Two turquoise eyes 
 *Idle · Listen · Think · Speak*<br>
 *Happy · Surprise · Alert · Sleep*
 
-**v0.1.0 in development.** The current firmware runs offline. It needs no account, Wi-Fi, microphone or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
+**v0.2.0 development build.** The current firmware runs offline. It needs no account, Wi-Fi, microphone or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
 
 ## Try it on your desktop
 
@@ -16,13 +16,25 @@ On macOS or Linux, install Make, a C++17 compiler and Python 3 with Tk. Check Tk
 ```sh
 git clone https://github.com/ksiuda93/mimir-os.git
 cd mimir-os
+git switch feat/v0.2-expressions
 make test
 make sim
 ```
 
-Click the eyes to make Mimir smile. Click **Away +2 min** to skip the timeout, then select **Presence** to wake Mimir. Choose a pose in the menu to preview it. **Auto** restores live input.
+Use the same gestures on the screen or with a mouse.
 
-The desktop and device share [one renderer](firmware/main/face.hpp). Boot, Idle, Happy, Sleep and Surprise respond to events. Listen, Think, Speak, Alert, Offline and Error are previews for future integrations. Speak uses a synthetic rhythm.
+| Gesture | Reaction |
+| --- | --- |
+| Tap | Smile |
+| Stroke horizontally | Happy eyes follow the stroke |
+| Hold still for 0.7 seconds | Wink |
+| Swipe up or down | Adjust backlight from 15% to 100%. A bar shows the level. |
+
+Start a swipe before the hold triggers. Brightness starts at 80% after a reboot. Idle eyes glance around, blink twice on occasion and show brief spontaneous expressions. After 117.6 seconds without activity Mimir yawns, then dims at 120 seconds.
+
+Click **Away +2 min** to skip the timeout, then select **Presence** to wake Mimir. Choose a pose in the menu to preview it. **Auto** restores live input.
+
+The desktop and device share [one renderer](firmware/main/face.hpp). Boot, Idle, Happy, Sleep, Surprise, Curious, Purr, Wink and Yawn respond to events. Listen also appears during a press. Think, Speak, Alert, Offline and Error are previews for future integrations. Speak uses a synthetic rhythm.
 
 ## Build for the BOX-3
 

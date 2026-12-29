@@ -1,17 +1,32 @@
 #include "bsp/esp-box-3.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "esp_random.h"
 #include "face.hpp"
 
 namespace {
 mimir::Face face;
 lv_obj_t *canvas;
 uint16_t *pixels;
-bool tapped = false;
+uint32_t millis_now() { return esp_timer_get_time()/1000; }
+
+void touch(lv_event_t *event) {
+    auto code = lv_event_get_code(event);
+    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        face.input.up(millis_now());
+        return;
+    }
+    lv_point_t point{};
+    lv_indev_get_point(lv_indev_active(), &point);
+    if (code == LV_EVENT_PRESSED) face.input.down(millis_now(), point.x, point.y);
+    else face.input.move(point.x, point.y);
+}
 
 void tick(lv_timer_t *) {
-    face.update(esp_timer_get_time()/1000, gpio_get_level(GPIO_NUM_21), tapped);
-    tapped = false;
+    face.update(millis_now(), gpio_get_level(GPIO_NUM_21), false);
+    static int applied = -1;
+    if (applied != face.backlight() && bsp_display_brightness_set(face.backlight()) == ESP_OK)
+        applied = face.backlight();
     face.draw(pixels);
     lv_obj_invalidate(canvas);
 }
@@ -31,8 +46,14 @@ extern "C" void app_main() {
     lv_canvas_set_buffer(canvas, pixels, mimir::width, mimir::height, LV_COLOR_FORMAT_RGB565);
     lv_obj_center(canvas);
     lv_obj_add_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(canvas, [](lv_event_t *) { tapped = true; }, LV_EVENT_PRESSED, nullptr);
+    face.seed = esp_random();
+    lv_obj_remove_flag(canvas, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_event_cb(canvas, touch, LV_EVENT_PRESSED, nullptr);
+    lv_obj_add_event_cb(canvas, touch, LV_EVENT_PRESSING, nullptr);
+    lv_obj_add_event_cb(canvas, touch, LV_EVENT_RELEASED, nullptr);
+    lv_obj_add_event_cb(canvas, touch, LV_EVENT_PRESS_LOST, nullptr);
     lv_timer_create(tick, 33, nullptr);
     bsp_display_unlock();
-    ESP_ERROR_CHECK(bsp_display_backlight_on());
+
 }
