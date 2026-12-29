@@ -68,7 +68,7 @@ struct Face {
     void draw(uint16_t *pixels) const {
         std::fill_n(pixels,width*height,0);
         for (auto e : eyes) {
-            for (int x=int(e.x)-55; x<=int(e.x)+55; ++x) {
+            for (int x=std::max(0,int(e.x)-55); x<=std::min(width-1,int(e.x)+55); ++x) {
                 float u = x-e.x, k = u/(e.w*.5f);
                 if (mode == Error) {
                     if (std::abs(u)<37)
@@ -80,7 +80,7 @@ struct Face {
                 float r = std::min(e.w,e.h)*.5f;
                 float d = std::max(0.f,std::abs(u)-e.w*.5f+r);
                 if (d>r) continue;
-                float half = e.h*.5f-r+std::sqrt(r*r-d*d);
+                float half = e.h*.5f-r+std::sqrt(std::max(0.f,r*r-d*d));
                 float mid = e.y + e.curve*k*k + e.tilt*k;
                 for (int y=std::max(0,int(mid-half)); y<std::min(height,int(mid+half)); ++y)
                     pixels[y*width+x] = mode==Sleep ? 0x03ef : 0x07fe;

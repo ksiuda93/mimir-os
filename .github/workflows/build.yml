@@ -6,13 +6,15 @@ jobs:
   host:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make test
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-tk xvfb xauth
+      - run: xvfb-run -a /usr/bin/python3 simulator/app.py --smoke
   firmware:
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compile for ESP32-S3
         shell: bash
         working-directory: firmware
@@ -21,7 +23,7 @@ jobs:
           idf.py set-target esp32s3
           idf.py build
           idf.py merge-bin -o build/mimir-full.bin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: mimir-box-3
           path: |

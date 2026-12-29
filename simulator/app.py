@@ -62,4 +62,12 @@ def tick():
 ttk.Button(controls, text="Away +2 min", command=leave).grid(row=0, column=2)
 screen.bind("<Button-1>", touch)
 tick()
+if "--smoke" in sys.argv:
+    root.update()
+    assert screen.image.width() == 320 and screen.image.height() == 240
+    leave()
+    tick()
+    touch(None)
+    tick()
+    root.after(100, root.destroy)
 root.mainloop()
