@@ -1,5 +1,9 @@
 name: Build
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -20,9 +24,10 @@ jobs:
         working-directory: firmware
         run: |
           . "$IDF_PATH/export.sh"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           idf.py set-target esp32s3
           idf.py build
-          idf.py merge-bin -o build/mimir-full.bin
+          idf.py merge-bin -o mimir-full.bin
       - uses: actions/upload-artifact@v6
         with:
           name: mimir-box-3
