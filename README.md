@@ -7,11 +7,11 @@ An open-source desktop companion for the **ESP32-S3-BOX-3**. Two turquoise eyes 
 *Idle · Listen · Think · Speak*<br>
 *Happy · Surprise · Alert · Sleep*
 
-**v0.3.0 development build.** The microphones start automatically unless muted. Speech detection runs entirely on the BOX-3, including in visual sleep. Audio stays in volatile memory. There is no transcription, recording to storage, Wi-Fi or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
+**v0.3.1 development build.** The microphones start automatically unless muted. Speech detection runs entirely on the BOX-3, including in visual sleep. Audio stays in volatile memory. There is no transcription, recording to storage, Wi-Fi or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
 
 ## Try a voice reaction
 
-Speak for a second, then pause. The eyes open wider with your voice and smile as a short chirp plays. Any nearby speech can trigger this, including TV audio. Mimir does not interpret words.
+At startup with physical mute off, listen for a short diagnostic chirp. Speak for a second, then pause. The eyes open wider with your voice and smile as a short chirp plays. Any nearby speech can trigger this, including TV audio. Mimir does not interpret words.
 
 | Top-right indicator | Meaning |
 | --- | --- |
@@ -29,7 +29,7 @@ On macOS or Linux, install Make, a C++17 compiler and Python 3 with Tk. Check Tk
 ```sh
 git clone https://github.com/ksiuda93/mimir-os.git
 cd mimir-os
-git switch feat/v0.3-voice
+git switch fix/v0.3.1-audio
 make test
 make sim
 ```

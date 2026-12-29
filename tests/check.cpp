@@ -25,7 +25,12 @@ void check_audio() {
     sound.pos=0;
     int peak=0;
     for (int i=0;i<Chirp::length;++i) peak=std::max(peak,std::abs(int(sound.next())));
-    assert(peak>4000 && peak<=5200 && sound.next()==0);
+    assert(peak>8000 && peak<=Chirp::amplitude && sound.next()==0);
+    assert(Chirp::length==3200);
+    sound.pos=0;
+    assert(sound.next()==0); // tapered start
+    for (int i=1;i<Chirp::length-1;++i) sound.next();
+    assert(std::abs(int(sound.next()))<10 && sound.next()==0);
 
     Face face;
     face.update(121000,false,false);

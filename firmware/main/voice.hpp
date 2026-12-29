@@ -42,13 +42,13 @@ struct VoiceGate {
 
 // One short, tapered UI chirp. The same samples drive both I2S and AEC.
 struct Chirp {
-    static constexpr int length=1600;
+    static constexpr int length=3200, amplitude=10000;
     int pos=length;
     int16_t next() {
         if (pos>=length) return 0;
         float t=float(pos++)/length;
         float envelope=std::sin(3.141593f*t);
-        return int16_t(5200*envelope*envelope*std::sin(6.283185f*(65*t+14*t*t)));
+        return int16_t(amplitude*envelope*envelope*std::sin(6.283185f*(130*t+28*t*t)));
     }
 };
 }
