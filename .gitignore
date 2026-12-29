@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+/build/
+/firmware/build/
+/firmware/managed_components/
+/firmware/sdkconfig*
+!/firmware/sdkconfig.defaults
+__pycache__/
