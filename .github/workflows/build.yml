@@ -28,6 +28,7 @@ jobs:
           idf.py set-target esp32s3
           idf.py build
           idf.py merge-bin -o mimir-full.bin
+          test -s build/mimir-full.bin
       - uses: actions/upload-artifact@v6
         with:
           name: mimir-box-3
