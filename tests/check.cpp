@@ -3,7 +3,54 @@
 #include <array>
 using namespace mimir;
 
+void check_audio() {
+    VoiceGate gate;
+    for (int i=0;i<7;++i) assert(gate.step(true,90)==Ready);
+    assert(gate.step(false,0)==Ready);
+    for (int i=0;i<8;++i) gate.step(true,12);
+    assert(gate.listening);
+    int low=gate.level;
+    for (int i=0;i<16;++i) gate.step(true,88);
+    assert(gate.level>low);
+    for (int i=0;i<44;++i) assert(gate.step(false,0)>0);
+    assert(gate.step(false,0)==Ack);
+    for (int i=0;i<50;++i) gate.step(true,100);
+    assert(!gate.listening && !gate.guard);
+    for (int i=0;i<10;++i) gate.step(true,50);
+    for (int i=0;i<48;++i) assert(gate.step(false,0)!=Ack);
+    assert(!gate.listening);
+
+    Chirp sound;
+    assert(sound.next()==0);
+    sound.pos=0;
+    int peak=0;
+    for (int i=0;i<Chirp::length;++i) peak=std::max(peak,std::abs(int(sound.next())));
+    assert(peak>4000 && peak<=5200 && sound.next()==0);
+
+    Face face;
+    face.update(121000,false,false);
+    assert(face.mode==Sleep);
+    face.audio=10;
+    for (int i=0;i<10;++i) face.update(121100+33*i,false,false);
+    assert(face.mode==Listen);
+    float h=face.eyes[0].h;
+    face.audio=90;
+    face.update(121500,false,false);
+    assert(face.eyes[0].h>h);
+    face.audio=Ack;
+    face.update(121600,false,false);
+    assert(face.mode==Happy);
+    std::array<uint16_t,width*height> pixels;
+    face.audio=MicMuted;
+    face.draw(pixels.data());
+    assert(pixels[16*width+300]==0xf986 && pixels[19*width+303]==0);
+    face.audio=MicFault;
+    face.draw(pixels.data());
+    assert(pixels[19*width+303]==0xf986);
+}
+
 int main() {
+    check_audio();
     Face f;
     auto expect = [&](uint32_t t, bool present, bool touch, Mode want) {
         f.update(t,present,touch);

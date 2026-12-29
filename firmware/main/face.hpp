@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include "gesture.hpp"
+#include "voice.hpp"
 
 namespace mimir {
 constexpr int width = 320, height = 240;
@@ -10,6 +11,7 @@ enum Mode { Boot, Idle, Listen, Think, Speak, Happy, Surprise, Alert, Sleep, Off
 struct Face {
     uint32_t last_activity = 0, since = 0, blink = 2000, gaze = 0, seed = 7;
     Gesture input;
+    int audio = MicStarting;
     Mode mode = Boot;
     uint32_t mood = 18000;
     bool second = false;
@@ -27,7 +29,7 @@ struct Face {
         input.released = Gesture::None;
         tap = tap || released == Gesture::Press;
         bool active = input.kind != Gesture::None;
-        if (presence || active || tap || released != Gesture::None) last_activity = now;
+        if (audio>0 || presence || active || tap || released != Gesture::None) last_activity = now;
         uint32_t quiet = now - last_activity;
         Mode next = Idle;
         if (preview >= 0 && preview < Count) next = static_cast<Mode>(preview);
@@ -35,6 +37,8 @@ struct Face {
         else if (input.kind == Gesture::Hold) next = Wink;
         else if (active) next = Listen;
         else if (tap) next = Happy;
+        else if (audio==Ack) next = Happy;
+        else if (audio>0) next = Listen;
         else if (quiet >= 120000) next = Sleep;
         else if (quiet >= 117600) next = Yawn;
         else if (mode == Sleep || mode == Yawn) next = Surprise;
@@ -96,7 +100,10 @@ struct Face {
                 e.y += 53*progress*progress-14*std::sin(progress*3.14159f);
                 break;
             }
-            case Listen: e.h = 144+5*std::sin(t*6); e.w = 62; break;
+            case Listen:
+                e.h = audio>0 && audio<=100 ? 122+.64f*audio : 144+5*std::sin(t*6);
+                e.w = 62;
+                break;
             case Think: e.x += 32; e.y = 78+9*s*std::sin(t*4); e.h = i?84:34; break;
             case Speak: e.h = 94+s*54*std::sin(t*12); e.y = 182-e.h/2; break;
             case Happy: e = {e.x,108+5*std::sin(t*9),94,22,32,0}; break;
@@ -133,6 +140,15 @@ struct Face {
                 float mid = e.y + e.curve*k*k + e.tilt*k;
                 for (int y=std::max(0,int(mid-half)); y<std::min(height,int(mid+half)); ++y)
                     pixels[y*width+x] = mode==Sleep ? 0x03ef : 0x07fe;
+            }
+        }
+        // Amber dot: active mic. Red slash: muted. Red X: audio fault.
+        if (audio!=MicStarting) {
+            for (int y=-6;y<=6;++y) for (int x=-6;x<=6;++x) {
+                auto &pixel=pixels[(16+y)*width+300+x];
+                if (audio>=0 && x*x+y*y <= (audio>0 ? 36 : 16)) pixel=0xfd60;
+                if (audio<0 && (std::abs(x+y)<2 || (audio==MicFault && std::abs(x-y)<2)))
+                    pixel=0xf986;
             }
         }
         if (input.meter) {

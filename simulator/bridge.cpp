@@ -11,6 +11,10 @@ extern "C" void touch(unsigned ms,int kind,int x,int y) {
     else face.input.up(ms);
 }
 
+extern "C" void audio_preview(int value) {
+    face.audio=std::clamp(value,mimir::MicFault,mimir::Ack);
+}
+
 extern "C" int render(unsigned ms,int present,int mode,unsigned char *rgb) {
     face.update(ms,present,false,mode);
     face.draw(frame);
