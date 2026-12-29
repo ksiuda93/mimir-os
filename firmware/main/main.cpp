@@ -3,6 +3,8 @@
 #include "esp_timer.h"
 #include "esp_random.h"
 #include "face.hpp"
+#include "esp_log.h"
+#include "talk.hpp"
 
 namespace {
 mimir::Face face;
@@ -24,11 +26,20 @@ void touch(lv_event_t *event) {
 
 void tick(lv_timer_t *) {
     face.audio = mimir::microphone();
-    face.update(millis_now(), gpio_get_level(GPIO_NUM_21), false);
+    using namespace mimir;
+    held=face.input.kind==Gesture::Hold && face.input.x0>=240 && face.input.y0>=160;
+    int stage=phase.load();
+    int pose=stage==Capture ? int(Listen) : stage==Waiting ? int(Think) :
+             stage==Playing ? int(Speak) : stage==Failed ? int(Error) : -1;
+    face.update(millis_now(), gpio_get_level(GPIO_NUM_21) || pose>=0, false, pose);
     static int applied = -1;
     if (applied != face.backlight() && bsp_display_brightness_set(face.backlight()) == ESP_OK)
         applied = face.backlight();
     face.draw(pixels);
+    if (stage==Capture) {
+        for (int y=232;y<240;++y)
+            for (int x=0;x<320;++x) pixels[y*320+x]=0xf800;
+    }
     lv_obj_invalidate(canvas);
 }
 }
