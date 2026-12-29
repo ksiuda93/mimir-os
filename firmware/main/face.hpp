@@ -23,14 +23,15 @@ struct Face {
 
     void update(uint32_t now, bool presence, bool tap, int preview = -1) {
         input.tick(now);
-        tap = tap || input.releasedTap;
-        input.releasedTap = false;
+        auto released = input.released;
+        input.released = Gesture::None;
+        tap = tap || released == Gesture::Press;
         bool active = input.kind != Gesture::None;
-        if (presence || active || tap) last_activity = now;
+        if (presence || active || tap || released != Gesture::None) last_activity = now;
         uint32_t quiet = now - last_activity;
         Mode next = Idle;
         if (preview >= 0 && preview < Count) next = static_cast<Mode>(preview);
-        else if (input.kind == Gesture::Stroke) next = Purr;
+        else if (input.kind == Gesture::Stroke || released == Gesture::Stroke) next = Purr;
         else if (input.kind == Gesture::Hold) next = Wink;
         else if (active) next = Listen;
         else if (tap) next = Happy;

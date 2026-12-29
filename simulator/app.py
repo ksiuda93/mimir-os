@@ -73,9 +73,10 @@ if "--smoke" in sys.argv:
     leave()
     tick()
     screen.event_generate("<Button-1>", x=160, y=80)
-    screen.event_generate("<B1-Motion>", x=160, y=180)
+    screen.event_generate("<Motion>", state=0x100, x=160, y=180, when="now")
     screen.event_generate("<ButtonRelease-1>", x=160, y=180)
-    assert render(now(), 0, -1, pixels) == 30
+    level = render(now(), 0, -1, pixels)
+    assert level == 30, level
     tick()
     root.after(100, root.destroy)
 root.mainloop()

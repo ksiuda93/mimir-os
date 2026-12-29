@@ -50,14 +50,29 @@ int main() {
     g.input.move(160,0);
     assert(g.backlight()==100);
     g.input.up(4400);
+    step(4400,Idle);
     step(5300,Idle);
     assert(!g.input.meter);
-    step(124300,Sleep);
+    step(124400,Sleep);
     assert(g.backlight()==8);
-    g.update(124350,true,false);
+    g.update(124450,true,false);
     assert(g.mode==Surprise && g.backlight()==100);
     g.input.down(UINT32_MAX-400,160,100);
     step(300,Wink);
+
+    // A fast gesture may complete between two display ticks while asleep.
+    Face quick;
+    quick.update(120001,false,false);
+    quick.input.down(120002,160,80);
+    quick.input.move(160,180);
+    quick.input.up(120010);
+    quick.update(120033,false,false);
+    assert(quick.backlight()==30 && quick.mode==Surprise);
+    quick.input.down(120040,10,110);
+    quick.input.move(140,110);
+    quick.input.up(120045);
+    quick.update(120066,false,false);
+    assert(quick.mode==Purr);
 
     Face awake;
     bool blinkPair=false, emotion=false;

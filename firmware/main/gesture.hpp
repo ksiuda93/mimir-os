@@ -9,7 +9,8 @@ struct Gesture {
     Kind kind = None;
     uint32_t started = 0, changed = 0;
     int x0 = 0, y0 = 0, x = 0, initial = 80, brightness = 80;
-    bool releasedTap = false, meter = false;
+    Kind released = None;
+    bool meter = false;
 
     void down(uint32_t now, int px, int py) {
         kind = Press;
@@ -17,7 +18,8 @@ struct Gesture {
         x = x0 = px;
         y0 = py;
         initial = brightness;
-        meter = releasedTap = false;
+        meter = false;
+        released = None;
     }
 
     void move(int px, int py) {
@@ -35,7 +37,8 @@ struct Gesture {
     }
 
     void up(uint32_t now) {
-        releasedTap = kind == Press;
+        if (kind == None) return;
+        released = kind;
         if (kind == Light) changed = now;
         kind = None;
     }
