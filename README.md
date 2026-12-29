@@ -7,7 +7,20 @@ An open-source desktop companion for the **ESP32-S3-BOX-3**. Two turquoise eyes 
 *Idle · Listen · Think · Speak*<br>
 *Happy · Surprise · Alert · Sleep*
 
-**v0.2.0 development build.** The current firmware runs offline. It needs no account, Wi-Fi, microphone or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
+**v0.3.0 development build.** The microphones start automatically unless muted. Speech detection runs entirely on the BOX-3, including in visual sleep. Audio stays in volatile memory. There is no transcription, recording to storage, Wi-Fi or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
+
+## Try a voice reaction
+
+Speak for a second, then pause. The eyes open wider with your voice and smile as a short chirp plays. Any nearby speech can trigger this, including TV audio. Mimir does not interpret words.
+
+| Top-right indicator | Meaning |
+| --- | --- |
+| Amber dot | Microphones active. The dot grows during speech and acknowledgement. |
+| Red slash | Physical mute engaged. Detection and feedback pause. |
+| Red X | Audio unavailable. Touch and radar remain usable. |
+| No mark | Audio starting up |
+
+Press the top mute switch and check for the slash before relying on mute. See [audio tests and limits](docs/audio.md).
 
 ## Try it on your desktop
 
@@ -16,7 +29,7 @@ On macOS or Linux, install Make, a C++17 compiler and Python 3 with Tk. Check Tk
 ```sh
 git clone https://github.com/ksiuda93/mimir-os.git
 cd mimir-os
-git switch feat/v0.2-expressions
+git switch feat/v0.3-voice
 make test
 make sim
 ```
@@ -33,6 +46,8 @@ Use the same gestures on the screen or with a mouse.
 Start a swipe before the hold triggers. Brightness starts at 80% after a reboot. Idle eyes glance around, blink twice on occasion and show brief spontaneous expressions. After 117.6 seconds without activity Mimir yawns, then dims at 120 seconds.
 
 Click **Away +2 min** to skip the timeout, then select **Presence** to wake Mimir. Choose a pose in the menu to preview it. **Auto** restores live input.
+
+Use **Mock speech** in Auto mode to preview eye movement and **Mute** to preview the slash. The simulator never accesses the computer microphone or speaker.
 
 The desktop and device share [one renderer](firmware/main/face.hpp). Boot, Idle, Happy, Sleep, Surprise, Curious, Purr, Wink and Yawn respond to events. Listen also appears during a press. Think, Speak, Alert, Offline and Error are previews for future integrations. Speak uses a synthetic rhythm.
 

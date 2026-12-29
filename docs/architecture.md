@@ -15,7 +15,7 @@ The simulator passes the same events through a C ABI to the same C++ renderer. I
 | Drag at least 32 px | Lock dominant axis until release. Horizontal strokes trigger Purr. Vertical strokes change brightness by 1% per 2 px. |
 | Hold for 700 ms before dragging | Wink until release, minimum 850 ms |
 | Present and idle | First spontaneous expression after 18 s, then roughly every 24–50 s |
-| No activity for 117.6 s | Begin a 2.4 s yawn |
+| No motion, touch or speech for 117.6 s | Begin a 2.4 s yawn |
 | Radar high | Refresh the last presence timestamp |
 | No activity for 120 s | Show closed eyes at 8% backlight |
 | Radar high during sleep or yawning | Show surprise for 650 ms, then return to idle |
@@ -27,6 +27,6 @@ GPIO21 is sampled as active high with a pull-up, following the [Espressif SENSOR
 
 - [v0.1.0 · It's Alive](https://github.com/ksiuda93/mimir-os/milestone/1) — validate both docks and frame timing.
 - v0.2 — gestures, animated expressions and temporary backlight control.
-- v0.3 — microphone and speaker loopback, physical mute and a visible recording indicator.
+- v0.3 — [local speech detection](audio.md), a short confirmation sound, physical mute and a microphone activity indicator.
 - v0.4 — opt-in push-to-talk conversations in Polish via a separate gateway. Keep provider credentials on the server.
 - Later — wake word, user-controlled memory, tool integrations and signed OTA updates.

@@ -5,6 +5,8 @@ import time
 from pathlib import Path
 
 lib = ctypes.CDLL(str(Path(__file__).resolve().parents[1] / "build/face.so"))
+lib.audio_preview.argtypes = [ctypes.c_int]
+lib.audio_preview.restype = None
 render = lib.render
 lib.touch.argtypes = [ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_int]
 lib.touch.restype = None
@@ -17,6 +19,11 @@ if "--check" in sys.argv:
     for i in range(len(modes)):
         render(i * 1000, 1, i, pixels)
         assert any(pixels.raw)
+    for value in [-2, -1, 0, 60, 101]:
+        lib.audio_preview(value)
+        render(30000, 1, -1, pixels)
+        index = 3*(16*320+300)
+        assert pixels.raw[index] > 0
     sys.exit(0)
 
 import tkinter as tk
@@ -34,6 +41,11 @@ mode.current(0)
 mode.grid(row=0, column=0)
 present = tk.BooleanVar(value=True)
 ttk.Checkbutton(controls, text="Presence", variable=present).grid(row=0, column=1)
+voice = tk.IntVar(value=0)
+mute = tk.BooleanVar(value=False)
+ttk.Label(controls, text="Mock speech").grid(row=1, column=0)
+ttk.Scale(controls, from_=0, to=100, variable=voice).grid(row=1, column=1)
+ttk.Checkbutton(controls, text="Mute", variable=mute).grid(row=1, column=2)
 start = time.monotonic()
 offset = 0
 
@@ -55,6 +67,7 @@ def leave():
 
 
 def tick():
+    lib.audio_preview(-1 if mute.get() else voice.get())
     level = render(now(), present.get(), mode.current()-1, pixels)
     root.title(f"MimirOS  /  BOX-3   ·   {level}%")
     screen.image = tk.PhotoImage(data=b"P6\n320 240\n255\n"+pixels.raw, format="PPM")
