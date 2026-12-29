@@ -7,7 +7,7 @@ An open-source desktop companion for the **ESP32-S3-BOX-3**. Two turquoise eyes 
 *Idle · Listen · Think · Speak*<br>
 *Happy · Surprise · Alert · Sleep*
 
-**v0.3.1 development build.** The microphones start automatically unless muted. Speech detection runs entirely on the BOX-3, including in visual sleep. Audio stays in volatile memory. There is no transcription, recording to storage, Wi-Fi or API key. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
+**v0.4.0 development build.** The microphones start automatically unless muted. Speech detection runs entirely on the BOX-3, including in visual sleep. Audio stays in volatile memory. See the USB conversation mode below for optional cloud processing. The SENSOR dock provides presence input. Verification on real hardware is [tracked here](https://github.com/ksiuda93/mimir-os/issues/1).
 
 ## Try a voice reaction
 
@@ -29,7 +29,7 @@ On macOS or Linux, install Make, a C++17 compiler and Python 3 with Tk. Check Tk
 ```sh
 git clone https://github.com/ksiuda93/mimir-os.git
 cd mimir-os
-git switch fix/v0.3.1-audio
+git switch feat/v0.4-talk
 make test
 make sim
 ```
@@ -49,7 +49,7 @@ Click **Away +2 min** to skip the timeout, then select **Presence** to wake Mimi
 
 Use **Mock speech** in Auto mode to preview eye movement and **Mute** to preview the slash. The simulator never accesses the computer microphone or speaker.
 
-The desktop and device share [one renderer](firmware/main/face.hpp). Boot, Idle, Happy, Sleep, Surprise, Curious, Purr, Wink and Yawn respond to events. Listen also appears during a press. Think, Speak, Alert, Offline and Error are previews for future integrations. Speak uses a synthetic rhythm.
+The desktop and device share [one renderer](firmware/main/face.hpp). Boot, Idle, Happy, Sleep, Surprise, Curious, Purr, Wink and Yawn respond to events. Listen also appears during a press. Think, Speak and Error also show USB turn status. Alert and Offline are previews. Speak uses a synthetic rhythm.
 
 ## Build for the BOX-3
 
@@ -68,3 +68,17 @@ Flashing replaces the installed firmware. Save any settings you need first. Set 
 - [Architecture, input behavior and roadmap](docs/architecture.md)
 - [Builds and firmware artifacts](https://github.com/ksiuda93/mimir-os/actions/workflows/build.yml)
 - [Development guidelines](AGENTS.md) · [Apache 2.0](LICENSE)
+
+## USB conversation mode (v0.4.0-dev)
+
+Install Python 3.10+ and pyserial (pip install pyserial). Close serial monitors and use a trusted Mac connected to the native USB port. Run:
+
+    python3 gateway/mimir.py
+
+Hold the lower right 80x80 pixels for 700 ms. Wait for the red strip, speak for 0.3–12 seconds, then release. Short turns and overlong recordings are discarded. The default bridge echoes speech locally. No files are recorded. The device requires a per-turn gateway acknowledgement before transferring audio over USB. Use only a trusted USB host. USB is reserved for binary frames; debug logs use UART0.
+
+For optional paid AI speech, restart with:
+
+    python3 gateway/mimir.py --ai
+
+Enter the API key at the hidden prompt or set OPENAI_API_KEY on the Mac. Each held utterance goes to OpenAI for an independent Polish reply in an AI-generated voice. No conversation history. Replies are limited to 20 seconds. Physical mute cancels local capture or playback, but cannot retract data already sent. Stop the bridge with Ctrl+C. A missing bridge, timeout or failed request displays Error briefly. The offline voice chirp remains available outside push-to-talk.

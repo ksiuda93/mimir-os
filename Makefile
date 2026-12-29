@@ -3,6 +3,7 @@ CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O2 -Ifirmware/main
 test: build/check build/face.so
 	./build/check
 	python3 simulator/app.py --check
+	python3 -m unittest discover -s gateway
 
 sim: build/face.so
 	python3 simulator/app.py

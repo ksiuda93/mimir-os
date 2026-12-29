@@ -3,6 +3,7 @@
 #include "bsp/esp-box-3.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
+#include "talk.hpp"
 #include "esp_aec.h"
 #include "esp_ns.h"
 #include "esp_vad.h"
@@ -31,6 +32,7 @@ struct Pipeline {
     int samples=0, used=0;
     int16_t stereo[2*capacity]{}, mono[capacity]{}, reference[capacity]{}, clean[capacity]{};
     int16_t input[frame]{}, filtered[frame]{};
+    Talk talk;
     VoiceGate gate;
     Chirp chirp;
     const char *tone=nullptr;
@@ -133,6 +135,7 @@ struct Pipeline {
     }
 
     bool run() {
+        talk.init();
         bool paused=muted();
         int warmup=rate/3;
         if (paused) {
@@ -148,6 +151,7 @@ struct Pipeline {
         }
         for (;;) {
             if (muted()) {
+                if (phase!=Local || talk.armed) talk.reset();
                 state.store(MicMuted);
                 gate={};
                 chirp={};
@@ -171,10 +175,11 @@ struct Pipeline {
             int bytes=samples*2*sizeof(int16_t);
             if (!check("I2S RX read",esp_codec_dev_read(mic,stereo,bytes))) return false;
             if (muted()) continue;
+            bool playing=phase==Playing;
             for (int i=0;i<samples;++i) {
                 mono[i]=(int(stereo[2*i])+stereo[2*i+1])/2;
                 if (tone && chirp.pos<Chirp::length) ++tone_samples;
-                reference[i]=chirp.next();
+                reference[i]=playing ? (talk.cursor<talk.count ? talk.pcm[talk.cursor++]/2 : 0) : chirp.next();
                 if (tone) tone_peak=std::max(tone_peak,std::abs(int(reference[i])));
                 stereo[2*i]=stereo[2*i+1]=reference[i];
             }
@@ -186,7 +191,16 @@ struct Pipeline {
                 tone=nullptr;
             }
             aec_process(aec,mono,reference,clean);
-            if (warmup>0) {
+            if (playing && talk.cursor==talk.count) {
+                talk.reset();
+                warmup=rate/2;
+            }
+            if (!playing && warmup<=0 && !tone) talk.step(mono,samples,muted);
+            if (playing || phase!=Local) {
+                gate={};
+                used=0;
+                state.store(Ready);
+            } else if (warmup>0) {
                 warmup-=samples;
             } else {
                 for (int i=0;i<samples;++i) {
