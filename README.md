@@ -75,7 +75,7 @@ Install Python 3.10+ and pyserial (pip install pyserial). Close serial monitors 
 
     python3 gateway/mimir.py
 
-Hold the lower right 80x80 pixels for 700 ms. Wait for the red strip, speak for 0.3–12 seconds, then release. Short turns and overlong recordings are discarded. The default bridge echoes speech locally. No files are recorded. The device requires a per-turn gateway acknowledgement before transferring audio over USB. Use only a trusted USB host. USB is reserved for binary frames; debug logs use UART0.
+Hold the lower right 80x80 pixels for 700 ms. Wait for the red strip, speak for 0.3–12 seconds, then release intentionally to send. A lost touch, physical mute, or overlong hold cancels the pending turn; start a fresh hold to try again. The default bridge echoes speech locally. No files are recorded. The device requires a per-turn gateway acknowledgement before transferring audio over USB. Use only a trusted USB host. USB is reserved for binary frames; debug logs use UART0.
 
 For optional paid AI speech, restart with:
 

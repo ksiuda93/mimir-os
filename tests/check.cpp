@@ -1,7 +1,122 @@
 #include "face.hpp"
+#include "talk_state.hpp"
 #include <cassert>
 #include <array>
+#include <cstring>
+#include <vector>
 using namespace mimir;
+
+struct ByteStream {
+    const std::vector<uint8_t> &data;
+    size_t pos=0;
+    bool operator()(void *out,size_t size,int64_t) {
+        if (size>data.size()-pos) return false;
+        std::memcpy(out,data.data()+pos,size);
+        pos+=size;
+        return true;
+    }
+};
+
+void append_u32(std::vector<uint8_t> &data,uint32_t value) {
+    for (int i=0;i<4;++i) data.push_back(uint8_t(value>>(i*8)));
+}
+
+void append_ack(std::vector<uint8_t> &data,uint32_t id) {
+    append_u32(data,GatewayAckMagic);
+    append_u32(data,id);
+}
+
+void append_reply(std::vector<uint8_t> &data,uint32_t id,const std::vector<uint8_t> &pcm) {
+    append_u32(data,GatewayReplyMagic);
+    append_u32(data,id);
+    append_u32(data,uint32_t(pcm.size()));
+    append_u32(data,0);
+    data.insert(data.end(),pcm.begin(),pcm.end());
+}
+
+void check_talk_state() {
+    Gesture lost;
+    lost.down(1000,280,200);
+    lost.tick(1700);
+    assert(lost.kind==Gesture::Hold);
+    lost.cancel();
+    assert(lost.kind==Gesture::None && lost.released==Gesture::None);
+
+    CaptureSession capture;
+    auto result=capture.step(false,0,false,160);
+    assert(result.action==CaptureAction::Idle && capture.armed);
+    result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Capture && result.samples==160);
+    result=capture.step(false,CaptureCancelSignal,false,160);
+    assert(result.action==CaptureAction::Discard && !capture.pending());
+    result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Idle);
+    capture.step(false,0,false,160);
+    result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Capture);
+    result=capture.step(false,0,false,160);
+    assert(result.action==CaptureAction::Discard);
+    capture.step(false,0,false,160);
+    result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Capture);
+    result=capture.step(true,0,true,160);
+    assert(result.action==CaptureAction::Discard && !capture.pending());
+
+    capture.step(false,0,false,160);
+    for (uint32_t i=0;i<CaptureSession::min_samples/160;++i)
+        result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Capture);
+    result=capture.step(false,CaptureReleaseSignal,false,160);
+    assert(result.action==CaptureAction::Submit && result.samples==CaptureSession::min_samples);
+
+    capture.step(false,0,false,160);
+    result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Capture);
+    result=capture.step(false,CaptureReleaseSignal,false,160);
+    assert(result.action==CaptureAction::Discard);
+
+    capture.reset();
+    capture.step(false,0,false,160);
+    for (uint32_t i=0;i<CaptureSession::max_samples/160;++i)
+        result=capture.step(true,0,false,160);
+    assert(capture.samples==CaptureSession::max_samples);
+    result=capture.step(true,0,false,1);
+    assert(result.action==CaptureAction::Overflow && !capture.pending());
+    result=capture.step(false,CaptureReleaseSignal,false,160);
+    assert(result.action==CaptureAction::Idle && capture.armed);
+    result=capture.step(true,0,false,160);
+    assert(result.action==CaptureAction::Capture);
+
+    ReplyGuard reply;
+    reply.begin(42,1000);
+    assert(reply.accepts(42,320,640000,999));
+    assert(!reply.accepts(43,320,640000,999));
+    assert(!reply.accepts(42,321,640000,999));
+    assert(reply.expired(1000));
+    assert(!reply.accepts(42,320,640000,1000));
+    reply.begin(43,2000);
+    assert(!reply.accepts(42,320,640000,1500));
+    assert(reply.accepts(43,320,640000,1500));
+
+    std::vector<uint8_t> inbound{'l','o','g'};
+    append_reply(inbound,42,{1,2,3,4});
+    append_ack(inbound,42);
+    append_ack(inbound,43);
+    ByteStream ack_stream{inbound};
+    assert(receive_gateway_ack(ack_stream,43,640000,1000));
+
+    inbound.clear();
+    append_reply(inbound,42,{1,2,3,4});
+    append_ack(inbound,43);
+    append_reply(inbound,43,{5,6});
+    ByteStream reply_stream{inbound};
+    uint32_t header[4]{};
+    assert(receive_gateway_reply(reply_stream,43,640000,1000,header));
+    assert(header[0]==GatewayReplyMagic && header[1]==43 && header[2]==2);
+    uint8_t pcm[2]{};
+    assert(reply_stream(pcm,sizeof pcm,1000));
+    assert(pcm[0]==5 && pcm[1]==6);
+}
 
 void check_audio() {
     VoiceGate gate;
@@ -55,6 +170,7 @@ void check_audio() {
 }
 
 int main() {
+    check_talk_state();
     check_audio();
     Face f;
     auto expect = [&](uint32_t t, bool present, bool touch, Mode want) {

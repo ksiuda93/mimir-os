@@ -43,6 +43,11 @@ struct Gesture {
         kind = None;
     }
 
+    void cancel() {
+        kind = released = None;
+        meter = false;
+    }
+
     void tick(uint32_t now) {
         if (kind == Press && now-started >= 700) kind = Hold;
         if (kind != Light && now-changed >= 900) meter = false;

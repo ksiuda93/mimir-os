@@ -14,8 +14,18 @@ uint32_t millis_now() { return esp_timer_get_time()/1000; }
 
 void touch(lv_event_t *event) {
     auto code = lv_event_get_code(event);
-    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+    if (code == LV_EVENT_RELEASED) {
+        if (face.input.kind == mimir::Gesture::Hold &&
+            face.input.x0 >= 240 && face.input.y0 >= 160)
+            mimir::request_talk_release();
+        else
+            mimir::held.store(false);
         face.input.up(millis_now());
+        return;
+    }
+    if (code == LV_EVENT_PRESS_LOST) {
+        mimir::request_talk_cancel();
+        face.input.cancel();
         return;
     }
     lv_point_t point{};
@@ -27,7 +37,7 @@ void touch(lv_event_t *event) {
 void tick(lv_timer_t *) {
     face.audio = mimir::microphone();
     using namespace mimir;
-    held=face.input.kind==Gesture::Hold && face.input.x0>=240 && face.input.y0>=160;
+    held.store(face.input.kind==Gesture::Hold && face.input.x0>=240 && face.input.y0>=160);
     int stage=phase.load();
     int pose=stage==Capture ? int(Listen) : stage==Waiting ? int(Think) :
              stage==Playing ? int(Speak) : stage==Failed ? int(Error) : -1;

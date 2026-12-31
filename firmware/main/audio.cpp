@@ -150,8 +150,9 @@ struct Pipeline {
             }
         }
         for (;;) {
+            if (talk.cancel_pending()) talk.cancel();
             if (muted()) {
-                if (phase!=Local || talk.armed) talk.reset();
+                if (phase!=Local || talk.pending()) talk.reset();
                 state.store(MicMuted);
                 gate={};
                 chirp={};

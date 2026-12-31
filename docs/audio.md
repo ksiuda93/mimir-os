@@ -17,6 +17,20 @@ GPIO1 is sampled as active low. When muted the worker stops reading audio, cance
 
 Host tests exercise the post-VAD gate, chirp envelope, indicator pixels and simulated loudness. They do not measure analog gain, echo attenuation or speech recognition accuracy.
 
+## USB turn cancellation checks
+
+Only an intentional release after a valid push-to-talk capture submits audio. A lost touch, physical mute, or hold longer than 12 seconds discards the capture and requires a fresh hold. USB exchange deadlines are bounded; reply IDs must match the current turn, so a late reply after timeout or mute must never play.
+
+On a physical BOX-3, test each case with the offline echo gateway before opting into AI:
+
+1. Complete a normal turn and verify the echoed audio plays.
+2. Cause touch loss during capture; confirm there is no echo. Start a new hold and verify the next turn works.
+3. Engage physical mute during capture, while waiting for the bridge, and during playback. Confirm capture/playback stops, no late reply plays, and a fresh turn works after unmuting.
+4. Hold beyond 12 seconds; confirm it is discarded. Release and perform a fresh turn.
+5. Start without the gateway, then test unplugging USB during transfer and restarting the gateway after an error. Confirm local touch, radar and voice reactions remain available and a later PTT turn recovers without reboot.
+
+Host tests cover the capture state machine, overlong/short turns, cancellation, reply timeout and ID validation, and recovery with a new turn ID. Physical timing, touch-loss event delivery, mute races, unplug behavior, and late replies on the BOX-3 remain unverified until these checks are recorded. The optional AI path requires separate explicit opt-in; its audio is sent to OpenAI.
+
 ## v0.3.1 diagnostic build
 
 The previous hardware boot log initialized both codecs and then reported an IDLE1 task watchdog timeout while the voice task was running. The worker now yields one RTOS tick even if both DMA operations return immediately; the configured CPU frequency is 240 MHz. The louder but tapered 200 ms tone (PCM peak bounded to 10000 of 32767, codec volume 65%) uses the same I2S path at startup and after VAD. Startup playback is skipped when physically muted. The amplifier is explicitly set low during mute and enabled after codec configuration; GPIO46 readback and ES8311 DAC register diagnostics are logged.

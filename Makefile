@@ -8,7 +8,7 @@ test: build/check build/face.so
 sim: build/face.so
 	python3 simulator/app.py
 
-build/check: tests/check.cpp firmware/main/face.hpp firmware/main/gesture.hpp firmware/main/voice.hpp
+build/check: tests/check.cpp firmware/main/face.hpp firmware/main/gesture.hpp firmware/main/voice.hpp firmware/main/talk_state.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $< -o $@
 
