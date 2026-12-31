@@ -14,6 +14,7 @@ import wave
 import zlib
 
 HEADER = struct.Struct("<4sIII")
+REPLY_CHUNK = 512
 
 
 def wav(pcm, rate=16000):
@@ -66,6 +67,16 @@ def read_exact(port, size):
     return bytes(buf)
 
 
+def write_reply(port, data):
+    for offset in range(0, len(data), REPLY_CHUNK):
+        chunk = data[offset:offset + REPLY_CHUNK]
+        if port.write(chunk) != len(chunk):
+            raise IOError("Incomplete USB reply write")
+        if offset + len(chunk) < len(data):
+            # Match the firmware's 512-byte, one-tick receive loop.
+            time.sleep(0.001)
+
+
 def turn(port, respond):
     sync = b""
     while sync != b"MIQ4":
@@ -84,7 +95,7 @@ def turn(port, respond):
     except Exception as exc:
         print("Turn failed:", type(exc).__name__, getattr(exc, "code", ""), flush=True)
         reply = b""
-    port.write(HEADER.pack(b"MIR4", ident, len(reply), zlib.crc32(reply)) + reply)
+    write_reply(port, HEADER.pack(b"MIR4", ident, len(reply), zlib.crc32(reply)) + reply)
     print("Reply sent:", len(reply) // 32, "ms", flush=True)
 
 
